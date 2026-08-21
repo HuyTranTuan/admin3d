@@ -1,3 +1,1 @@
-# Expo HAS CHANGED
-
-Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
+See [CLAUDE.md](./CLAUDE.md) for stack, structure, conventions, environment, and the design-to-backend domain mapping for this app.
