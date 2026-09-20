@@ -1,22 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useRBAC } from "@/hooks/useRBAC";
+import { useToast } from "@/hooks/useToast";
 import { productService } from "@/services/productService";
+import { collectionService } from "@/services/collectionService";
+import { discountService } from "@/services/discountService";
 import { DetailHeader } from "@/components/shell/DetailHeader";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PickerModal } from "@/components/ui/PickerModal";
 import { colors, fontFamily, radius, spacing } from "@/theme/tokens";
 import { formatCurrency, formatNumber } from "@/utils/format";
-import type { Product } from "@/types/models";
+import type { Collection, Discount, Product, ProductType } from "@/types/models";
 
 export default function ProductDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { t } = useTranslation();
+  const { isAdmin, canModel, canToy, canTool, canMaterial } = useRBAC();
+  const { toastTopRight } = useToast();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [discounts, setDiscounts] = useState<Discount[]>([]);
+  const [picker, setPicker] = useState<"collection" | "discount" | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const canEdit = useMemo(() => {
+    if (!product) return false;
+    if (isAdmin) return true;
+    const byType: Record<ProductType, boolean> = {
+      MODEL: canModel("UPDATE"),
+      TOY: canToy("UPDATE"),
+      TOOL: canTool("UPDATE"),
+      MATERIAL: canMaterial("UPDATE"),
+      // No dedicated CUSTOM_TOY permission resource on the backend — admin-only.
+      CUSTOM_TOY: false,
+    };
+    return byType[product.type] ?? false;
+  }, [product, isAdmin, canModel, canToy, canTool, canMaterial]);
 
   const load = useCallback(async () => {
     setError(false);
@@ -32,6 +57,42 @@ export default function ProductDetailScreen() {
     setLoading(true);
     load().finally(() => setLoading(false));
   }, [load]);
+
+  useEffect(() => {
+    if (!canEdit) return;
+    collectionService.listAll().then(setCollections).catch(() => setCollections([]));
+    discountService.listAll().then(setDiscounts).catch(() => setDiscounts([]));
+  }, [canEdit]);
+
+  const assignCollection = async (collectionId: string | null) => {
+    if (!product) return;
+    setSaving(true);
+    try {
+      const updated = await productService.updateProduct(product.id, { collectionId });
+      setProduct({ ...product, ...updated });
+      toastTopRight("success", t("product.assignSuccess"));
+    } catch {
+      // api.ts already toasts
+    } finally {
+      setSaving(false);
+      setPicker(null);
+    }
+  };
+
+  const assignDiscount = async (discountCampainId: string | null) => {
+    if (!product) return;
+    setSaving(true);
+    try {
+      const updated = await productService.updateProduct(product.id, { discountCampainId });
+      setProduct({ ...product, ...updated });
+      toastTopRight("success", t("product.assignSuccess"));
+    } catch {
+      // api.ts already toasts
+    } finally {
+      setSaving(false);
+      setPicker(null);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -66,8 +127,52 @@ export default function ProductDetailScreen() {
               <Text style={styles.bodyText}>{product.description}</Text>
             </View>
           )}
+
+          {canEdit && (
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>{t("product.catalogAssignment")}</Text>
+              <Pressable
+                onPress={() => setPicker("collection")}
+                disabled={saving}
+                style={({ pressed }) => [styles.assignRow, pressed && styles.assignRowPressed]}
+              >
+                <Text style={styles.rowLabel}>{t("product.collection")}</Text>
+                <Text style={styles.rowValue}>{product.collection?.name || t("product.none")}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setPicker("discount")}
+                disabled={saving}
+                style={({ pressed }) => [styles.assignRow, pressed && styles.assignRowPressed]}
+              >
+                <Text style={styles.rowLabel}>{t("product.discount")}</Text>
+                <Text style={styles.rowValue}>
+                  {discounts.find((d) => String(d.id) === String(product.discountCampainId))?.name || t("product.none")}
+                </Text>
+              </Pressable>
+              {saving && <ActivityIndicator color={colors.accent} style={{ marginTop: 4 }} />}
+            </View>
+          )}
         </ScrollView>
       )}
+
+      <PickerModal
+        visible={picker === "collection"}
+        title={t("product.collection")}
+        clearLabel={t("product.none")}
+        selectedId={product?.collectionId != null ? String(product.collectionId) : null}
+        options={collections.map((c) => ({ id: String(c.id), label: c.name }))}
+        onSelect={assignCollection}
+        onClose={() => setPicker(null)}
+      />
+      <PickerModal
+        visible={picker === "discount"}
+        title={t("product.discount")}
+        clearLabel={t("product.none")}
+        selectedId={product?.discountCampainId != null ? String(product.discountCampainId) : null}
+        options={discounts.map((d) => ({ id: String(d.id), label: `${d.name} (${d.code})` }))}
+        onSelect={assignDiscount}
+        onClose={() => setPicker(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -127,4 +232,13 @@ const styles = StyleSheet.create({
   rowLabel: { color: colors.textMuted, fontSize: 12 },
   rowValue: { fontFamily: fontFamily.mono, fontSize: 12, color: colors.textPrimary, textAlign: "right" },
   rowValueStrong: { fontSize: 16, fontWeight: "700" },
+  assignRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 14,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+  },
+  assignRowPressed: { backgroundColor: colors.cardHover },
 });

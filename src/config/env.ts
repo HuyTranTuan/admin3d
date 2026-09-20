@@ -16,6 +16,6 @@ if (!apiBaseUrl && !__DEV__) {
 }
 
 export const ENV = {
-  API_BASE_URL: apiBaseUrl || "http://localhost:3600/api/v1",
+  API_BASE_URL: apiBaseUrl || "http://localhost:3600/api/v2",
   SOCKET_URL: socketUrl || "http://localhost:3600",
 };

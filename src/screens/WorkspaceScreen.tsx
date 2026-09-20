@@ -14,7 +14,7 @@ import { TaskRow } from "@/components/workspace/TaskRow";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { colors, fontFamily, spacing } from "@/theme/tokens";
-import { formatCurrency, formatRelative } from "@/utils/format";
+import { articleTitle, formatCurrency, formatRelative } from "@/utils/format";
 import type { Article, Order, OrderStatus } from "@/types/models";
 import type { DashboardData } from "@/services/dashboardService";
 
@@ -27,7 +27,7 @@ const nextStatus = (status: OrderStatus): OrderStatus | null => {
 };
 
 export function WorkspaceScreen() {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { user } = useAuth();
   const { isAdmin, canOrder, canArticle } = useRBAC();
   const { toastTopRight } = useToast();
@@ -52,14 +52,17 @@ export function WorkspaceScreen() {
         : Promise.resolve<Order[] | null>(null),
       orderService.listOrders({ limit: 6, adminId: scopedAdminId }),
       canSeeApprovals && canArticle("APPROVED")
-        ? articleService.listArticles({ limit: 5, isPublished: false }).catch(() => null)
+        // GET /articles has no server-side pending filter — fetch a broad page and
+        // filter client-side on publishedAt below (same pattern as InventoryScreen).
+        ? articleService.listArticles({ limit: 30 }).catch(() => null)
         : Promise.resolve<Article[] | null>(null),
     ]);
 
     setDashboard(dash);
     setPendingOrders(Array.isArray(pendingRes) ? pendingRes : (pendingRes as any)?.data || []);
     setRecentOrders(Array.isArray(recentRes) ? recentRes : (recentRes as any)?.data || []);
-    setPendingArticles(Array.isArray(articlesRes) ? articlesRes : (articlesRes as any)?.data || []);
+    const allArticles: Article[] = Array.isArray(articlesRes) ? articlesRes : (articlesRes as any)?.data || [];
+    setPendingArticles(allArticles.filter((a) => !a.publishedAt).slice(0, 5));
   }, [isAdmin, user?.id, canSeeApprovals, canArticle]);
 
   useEffect(() => {
@@ -111,7 +114,6 @@ export function WorkspaceScreen() {
           <KpiCard
             label={t("workspace.revenueToday")}
             value={formatCurrency(widgets.todayRevenue ?? widgets.totalRevenue ?? 0)}
-            sub="+18% vs yesterday"
             tone="success"
           />
         )}
@@ -148,9 +150,9 @@ export function WorkspaceScreen() {
                     key={`article-${article.id}`}
                     kind="ARTICLE"
                     typeShort="ART"
-                    title={article.title || article.slug}
+                    title={articleTitle(article.translations, lang, article.slug)}
                     meta={formatRelative(article.createdAt)}
-                    onPress={() => router.push(`/(app)/orders/${article.slug}`)}
+                    onPress={() => router.push(`/(app)/article/${article.slug}`)}
                   />
                 ))}
               </>

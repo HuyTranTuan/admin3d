@@ -40,6 +40,15 @@ export function formatRelative(value: string | number | Date | null | undefined)
   return formatDate(value);
 }
 
+export function articleTitle(
+  translations: { locale: string; title: string }[] | undefined,
+  locale: string,
+  fallback: string,
+): string {
+  if (!translations || translations.length === 0) return fallback;
+  return translations.find((t) => t.locale === locale)?.title || translations[0].title || fallback;
+}
+
 export function initialsFrom(name: string | null | undefined): string {
   if (!name) return "?";
   const parts = String(name).trim().split(/\s+/);

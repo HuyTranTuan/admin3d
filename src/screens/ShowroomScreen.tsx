@@ -30,6 +30,7 @@ export function ShowroomScreen() {
     { key: "MATERIAL", label: t("showroom.filterMaterial") },
     { key: "TOOL", label: t("showroom.filterTool") },
     { key: "TOY", label: t("showroom.filterToy") },
+    { key: "CUSTOM_TOY", label: t("showroom.filterCustomToy") },
   ];
 
   const fetchPage = useCallback(

@@ -1,5 +1,7 @@
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
+import { useRBAC } from "@/hooks/useRBAC";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useUiStore } from "@/store/uiStore";
 import { colors } from "@/theme/tokens";
@@ -13,6 +15,7 @@ export interface AccountPanelProps {
 export function AccountPanel({ visible, onClose }: AccountPanelProps) {
   const { t } = useTranslation();
   const { user, handleSignOut } = useAuth();
+  const { isAdmin } = useRBAC();
   const currentLanguage = useUiStore((s) => s.currentLanguage);
   const setCurrentLanguage = useUiStore((s) => s.setCurrentLanguage);
 
@@ -54,6 +57,19 @@ export function AccountPanel({ visible, onClose }: AccountPanelProps) {
           <Text style={styles.rowSub}>{currentLanguage === "en" ? "EN → Tiếng Việt" : "VI → English"}</Text>
         </View>
       </Pressable>
+
+      {isAdmin && (
+        <Pressable
+          onPress={() => {
+            onClose();
+            router.push("/(app)/permission-groups");
+          }}
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        >
+          <View style={[styles.dot, { backgroundColor: colors.accent }]} />
+          <Text style={styles.rowTitle}>{t("account.permissionGroups")}</Text>
+        </Pressable>
+      )}
 
       <Pressable onPress={confirmSignOut} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
         <View style={[styles.dot, { backgroundColor: colors.danger }]} />

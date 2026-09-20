@@ -62,7 +62,7 @@ src/
 
 ## Environment / build-time API URL
 
-- **Dev**: `.env` → `http://localhost:3600/api/v1` (backend's real dev port — see `be/server.js`, `APP_PORT`).
+- **Dev**: `.env` → `http://localhost:3600/api/v2` (backend's real dev port — see `be/server.js`, `APP_PORT`). The backend mounts only ONE API version at a time, selected by `APP_CURRENT_VERSION` in `be/.env` — it is currently `v2`, and the production backend (`api.artivox.shop`) only serves `/api/v2` (verified: `/api/v1/...` 404s there). Never point this app at `/api/v1`.
 - **Production build**: `.env.production` + `eas.json`'s `env` blocks. Both are set so a build never silently falls back to localhost; `src/config/env.ts` also throws at runtime if `EXPO_PUBLIC_API_BASE_URL` is missing and `__DEV__` is false.
 - Env vars **must** use the `EXPO_PUBLIC_` prefix and be referenced as `process.env.EXPO_PUBLIC_X` (dot notation only — Metro inlines them at build time, no destructuring).
 - `.env` and `.env.production` are gitignored; `.env.example` is the checked-in template.

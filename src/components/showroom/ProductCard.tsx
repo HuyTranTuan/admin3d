@@ -8,18 +8,28 @@ export interface ProductCardProps {
   onPress: () => void;
 }
 
+// Categorical (not status) colors, one per product type — distinct from StatusChip's
+// semantic success/danger/warning tones, purely for at-a-glance type recognition in the grid.
+const TYPE_TONE: Record<string, string> = {
+  MODEL: colors.accent,
+  MATERIAL: colors.success,
+  TOOL: colors.warning,
+  TOY: "#F472B6",
+  CUSTOM_TOY: "#A78BFA",
+};
+const TYPE_TONE_ON = "#08171C";
+
 export function ProductCard({ product, onPress }: ProductCardProps) {
   const outOfStock = (product.stock ?? 0) <= 0;
+  const tone = TYPE_TONE[product.type];
   return (
     <Pressable onPress={onPress} style={styles.card}>
       <View style={styles.thumb}>
         <Text style={styles.thumbLabel} numberOfLines={2}>
           {product.type}
         </Text>
-        <View style={[styles.badge, product.type === "MODEL" && styles.badgeAccent]}>
-          <Text style={[styles.badgeText, product.type === "MODEL" && { color: colors.accentOn }]}>
-            {product.type}
-          </Text>
+        <View style={[styles.badge, tone && { backgroundColor: tone, borderColor: tone }]}>
+          <Text style={[styles.badgeText, tone && { color: TYPE_TONE_ON }]}>{product.type}</Text>
         </View>
       </View>
       <View style={styles.body}>

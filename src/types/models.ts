@@ -14,7 +14,7 @@ export type OrderStatus =
 
 export type PaymentStatus = "PAID" | "PENDING" | "REFUNDED" | "REFUNDING" | "FAILED";
 export type PaymentMethod = "COD" | "BANK_TRANSFER" | "ZALOPAY" | "VNPAY";
-export type ProductType = "MODEL" | "MATERIAL" | "TOOL" | "TOY";
+export type ProductType = "MODEL" | "MATERIAL" | "TOOL" | "TOY" | "CUSTOM_TOY";
 export type DiscountType = "FIXED" | "PERCENT";
 export type ChatMessageSender = "STAFF" | "CUSTOMER";
 export type NotificationType =
@@ -29,6 +29,7 @@ export interface PermissionGroup {
   id: number;
   namePermissionGroup: string;
   permissions: string[];
+  _count?: { adminUsers: number };
 }
 
 export interface AuthUser {
@@ -95,14 +96,43 @@ export interface Product {
   stock: number;
   basePrice?: number;
   discountedPrice?: number;
+  collectionId?: string | number | null;
+  collection?: { id: string | number; name: string; slug: string } | null;
+  discountCampainId?: string | number | null;
+}
+
+export interface Collection {
+  id: string | number;
+  name: string;
+  slug: string;
+}
+
+export interface Discount {
+  id: string | number;
+  name: string;
+  code: string;
+  type: DiscountType;
+  value: number;
+  isActive: boolean;
+}
+
+export interface ArticleTranslation {
+  locale: string;
+  title: string;
+  summary?: string;
+  content?: string;
 }
 
 export interface Article {
   id: string | number;
   slug: string;
-  title?: string;
   createdAt: string;
-  isPublished?: boolean;
+  // Backend has no `title`/`isPublished` fields on Article itself — the title lives
+  // per-locale in `translations`, and "published" is `publishedAt != null`.
+  publishedAt?: string | null;
+  coverImage?: string;
+  translations?: ArticleTranslation[];
+  author?: { id: string | number; fullName?: string };
 }
 
 export interface Notification {

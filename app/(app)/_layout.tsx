@@ -22,6 +22,8 @@ export default function AppLayout() {
       <Stack.Screen name="chat/[roomId]" />
       <Stack.Screen name="notifications/index" />
       <Stack.Screen name="product/[slug]" />
+      <Stack.Screen name="article/[slug]" />
+      <Stack.Screen name="permission-groups/index" />
       <Stack.Screen name="forbidden" options={{ animation: "fade" }} />
     </Stack>
   );

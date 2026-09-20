@@ -20,7 +20,6 @@ interface ChatRowData {
   lastMessage: string;
   time: string;
   unreadCount: number;
-  online: boolean;
   onOpen: () => void;
 }
 
@@ -69,7 +68,6 @@ export function ChatListScreen() {
         lastMessage: room.lastMessage?.content || "",
         time: formatRelative(room.updatedAt || room.createdAt),
         unreadCount: room.unreadCount || 0,
-        online: false,
         onOpen: () =>
           router.push({
             pathname: "/(app)/chat/[roomId]",
@@ -88,7 +86,6 @@ export function ChatListScreen() {
       lastMessage: room.lastMessage?.content || "",
       time: formatRelative(room.updatedAt || room.createdAt),
       unreadCount: room.unreadCount || 0,
-      online: false,
       onOpen: () =>
         router.push({
           pathname: "/(app)/chat/[roomId]",
@@ -146,7 +143,6 @@ export function ChatListScreen() {
                     lastMessage={row.lastMessage}
                     time={row.time}
                     unreadCount={row.unreadCount}
-                    online={row.online}
                     onPress={row.onOpen}
                   />
                 ))}

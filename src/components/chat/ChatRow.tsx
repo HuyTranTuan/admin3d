@@ -8,7 +8,6 @@ export interface ChatRowProps {
   lastMessage: string;
   time: string;
   unreadCount: number;
-  online: boolean;
   onPress: () => void;
 }
 
@@ -18,7 +17,7 @@ const ROLE_TONE: Record<string, string> = {
   CUSTOMER: colors.warning,
 };
 
-export function ChatRow({ initials, name, role, lastMessage, time, unreadCount, online, onPress }: ChatRowProps) {
+export function ChatRow({ initials, name, role, lastMessage, time, unreadCount, onPress }: ChatRowProps) {
   const tone = ROLE_TONE[role] || colors.textSecondary;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
@@ -26,7 +25,6 @@ export function ChatRow({ initials, name, role, lastMessage, time, unreadCount, 
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials}</Text>
         </View>
-        <View style={[styles.presence, { backgroundColor: online ? colors.success : "#4D4D55" }]} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={styles.topLine}>
@@ -68,16 +66,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarText: { fontFamily: fontFamily.monoBold, fontSize: 13, color: colors.textSecondary },
-  presence: {
-    position: "absolute",
-    right: -2,
-    bottom: -2,
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: colors.surface,
-  },
   topLine: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 5 },
   name: { color: colors.textPrimary, fontSize: 14, fontWeight: "600", flexShrink: 1 },
   time: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.textMuted, flexShrink: 0 },

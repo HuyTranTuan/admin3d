@@ -15,6 +15,7 @@ const TONE_MAP: Record<string, string> = {
   REFUNDING: colors.warning,
   REFUNDED: colors.warning,
   PENDING: colors.textSecondary,
+  PUBLISHED: colors.success,
 };
 
 export interface StatusChipProps {
